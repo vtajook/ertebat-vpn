@@ -7,6 +7,7 @@ import androidx.compose.ui.res.stringResource
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
+import com.v2ray.ang.enums.NetworkType
 import com.v2ray.ang.extension.toast
 import com.v2ray.ang.fmt.SshFmt
 import com.v2ray.ang.ui.compose.FormTextField
@@ -69,6 +70,26 @@ class ServerSshActivity : BaseServerActivity() {
                 state.sni,
                 { state.sni = it }
             )
+            SettingsSwitchItem(
+                title = stringResource(R.string.server_lab_ssh_ws),
+                checked = state.network.equals(NetworkType.WS.type, true),
+                onCheckedChange = {
+                    state.network = if (it) NetworkType.WS.type else NetworkType.TCP.type
+                    if (it && state.path.isBlank()) state.path = "/ws"
+                }
+            )
+            if (state.network.equals(NetworkType.WS.type, true)) {
+                FormTextField(
+                    stringResource(R.string.server_lab_ssh_ws_path),
+                    state.path,
+                    { state.path = it }
+                )
+                FormTextField(
+                    stringResource(R.string.server_lab_ssh_ws_host),
+                    state.host,
+                    { state.host = it }
+                )
+            }
         }
         FormTextField(
             stringResource(R.string.server_lab_ssh_udpgw),

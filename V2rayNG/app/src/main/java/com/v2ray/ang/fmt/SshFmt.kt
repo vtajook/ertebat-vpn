@@ -91,6 +91,13 @@ object SshFmt : FmtBase() {
             config.sni = (params["sni"] ?: params["servername"] ?: params["serversni"] ?: params["peer"] ?: params["host"]).orEmpty()
             config.insecure = false // the SSH TLS socket accepts any certificate itself
         }
+        // SSH over WebSocket + TLS: ssh://u:p@host:443/?security=tls&sni=x&type=ws&path=%2Fws[&wshost=h]
+        val net = (params["type"] ?: params["network"] ?: "").lowercase()
+        if (config.security == "tls" && (net == "ws" || net == "websocket")) {
+            config.network = "ws"
+            config.path = (params["path"] ?: "/ws").ifBlank { "/ws" }
+            config.host = (params["wshost"] ?: params["host"]).orEmpty()
+        }
         config.udpgwPort = (params["udpgw"] ?: params["udpgwport"] ?: params["udpgw_port"])?.toIntOrNull() ?: DEFAULT_UDPGW_PORT
         return config
     }
@@ -108,6 +115,11 @@ object SshFmt : FmtBase() {
             q += "security=tls"
             if (!config.sni.isNullOrBlank()) q += "sni=" + Utils.encodeURIComponent(config.sni.orEmpty())
             q += "allowInsecure=" + if (config.insecure == false) "0" else "1"
+        }
+        if (config.security.equals("tls", true) && config.network.equals("ws", true)) {
+            q += "type=ws"
+            q += "path=" + Utils.encodeURIComponent(config.path.orEmpty().ifBlank { "/ws" })
+            if (!config.host.isNullOrBlank()) q += "wshost=" + Utils.encodeURIComponent(config.host.orEmpty())
         }
         config.udpgwPort?.let { q += "udpgw=$it" }
         val query = if (q.isEmpty()) "" else "?" + q.joinToString("&")

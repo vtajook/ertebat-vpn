@@ -570,6 +570,9 @@
     <string name="server_lab_ssh_password">رمز عبور SSH</string>
     <string name="server_lab_ssh_tls">SSH روی TLS</string>
     <string name="server_lab_ssh_sni">SNI (نام سرور)</string>
+    <string name="server_lab_ssh_ws">وب‌سوکت (SSH روی WebSocket و TLS)</string>
+    <string name="server_lab_ssh_ws_path">مسیر وب‌سوکت</string>
+    <string name="server_lab_ssh_ws_host">هدر Host وب‌سوکت (خالی = SNI)</string>
     <string name="server_lab_ssh_allow_insecure">پذیرش گواهی نامعتبر</string>
     <string name="server_lab_ssh_udpgw">پورت UDPGW (تماس تصویری واتساپ)</string>
     <string name="toast_ssh_credentials_required">نام کاربری و رمز عبور SSH را وارد کنید</string>

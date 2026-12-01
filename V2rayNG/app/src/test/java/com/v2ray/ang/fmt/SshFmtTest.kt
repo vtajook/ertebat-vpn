@@ -83,4 +83,32 @@ class SshFmtTest {
         assertEquals(original.password, parsed.password)
         assertEquals(original.remarks, parsed.remarks)
     }
+
+    @Test
+    fun parsesWebSocketOverTlsLink() {
+        val profile = SshFmt.parse("ssh://u:p@gold3.example.com:2096/?security=tls&sni=gold3.example.com&type=ws&path=%2Fsecret&wshost=front.example.com#ws")!!
+
+        assertEquals("tls", profile.security)
+        assertEquals("ws", profile.network)
+        assertEquals("/secret", profile.path)
+        assertEquals("front.example.com", profile.host)
+    }
+
+    @Test
+    fun webSocketLinkRoundTrips() {
+        val original = SshFmt.parse("ssh://u:p@h.example.com:2096/?security=tls&sni=s.example.com&type=ws&path=%2Fws#n")!!
+
+        val parsed = SshFmt.parse(EConfigType.SSH.protocolScheme + SshFmt.toUri(original))!!
+
+        assertEquals("ws", parsed.network)
+        assertEquals("/ws", parsed.path)
+        assertEquals("s.example.com", parsed.sni)
+    }
+
+    @Test
+    fun webSocketNeedsTls() {
+        val profile = SshFmt.parse("ssh://u:p@h.example.com:80/?type=ws&path=%2Fws#n")!!
+
+        assertNull(profile.network)
+    }
 }

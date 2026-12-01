@@ -180,7 +180,12 @@ object SshTunnelManager {
                 // Servers sold to end users rotate/reinstall often; a pinned host key would only
                 // produce confusing failures, so the key is accepted as presented.
                 c.addHostKeyVerifier(PromiscuousVerifier())
-                if (p.security.equals("tls", true)) c.socketFactory = TlsSocketFactory(p.sni, p.server.orEmpty(), true)
+                if (p.security.equals("tls", true)) {
+                    // "SSH over WebSocket + TLS": the server (nginx + bridge) wants an HTTP upgrade first
+                    val ws = p.network.equals("ws", true)
+                    val wsHost = p.host?.takeIf { it.isNotBlank() } ?: p.sni?.takeIf { it.isNotBlank() } ?: p.server.orEmpty()
+                    c.socketFactory = TlsSocketFactory(p.sni, p.server.orEmpty(), true, if (ws) wsHost else null, if (ws) p.path.orEmpty() else null)
+                }
                 c.connectTimeout = CONNECT_TIMEOUT_MS
                 c.connect(p.server.orEmpty(), p.serverPort.orEmpty().toInt())
                 c.connection.keepAlive.keepAliveInterval = KEEPALIVE_SECONDS
@@ -396,7 +401,7 @@ object SshTunnelManager {
     }
 
     /** SSH over TLS: a TLS client socket with the configured SNI (certificates are only checked when [insecure] is off). */
-    private class TlsSocketFactory(sni: String?, host: String, insecure: Boolean) : SocketFactory() {
+    private class TlsSocketFactory(sni: String?, host: String, insecure: Boolean, private val wsHost: String? = null, private val wsPath: String? = null) : SocketFactory() {
         private val serverName: String? = sni?.takeIf { it.isNotBlank() }
             ?: host.takeIf { it.isNotBlank() && !it.contains(':') && !it.all { c -> c.isDigit() || c == '.' } }
         private val factory: SSLSocketFactory = if (insecure) {
@@ -418,7 +423,8 @@ object SshTunnelManager {
             return ssl
         }
 
-        override fun createSocket(): Socket = configure(factory.createSocket())
+        override fun createSocket(): Socket =
+            if (wsHost != null) SshWsSocket(factory, serverName, wsHost, wsPath.orEmpty()) else configure(factory.createSocket())
         override fun createSocket(host: String?, port: Int): Socket = configure(factory.createSocket(host, port))
         override fun createSocket(host: String?, port: Int, localHost: InetAddress?, localPort: Int): Socket =
             configure(factory.createSocket(host, port, localHost, localPort))
